@@ -3,8 +3,10 @@
   "version": "0.0.0",
   "type": "module",
   "scripts": {
-    "dev": "vite",
-    "build": "vite build"
+    "dev": "dev-with-backend.cmd",
+    "dev:frontend": "vite --host 127.0.0.1",
+    "build": "vite build",
+    "test": "jest"
   },
   "dependencies": {
     "axios": "^1.13.5",
@@ -14,7 +16,14 @@
     "react-router-dom": "^7.13.0"
   },
   "devDependencies": {
+    "@babel/core": "^7.29.0",
+    "@babel/preset-env": "^7.29.2",
+    "@babel/preset-react": "^7.28.5",
     "@vitejs/plugin-react": "^5.1.4",
+    "babel-jest": "^29.7.0",
+    "identity-obj-proxy": "^3.0.0",
+    "jest": "^29.7.0",
+    "jest-environment-jsdom": "^29.7.0",
     "react": "^19.2.4",
     "react-dom": "^19.2.4",
     "vite": "^7.3.1",

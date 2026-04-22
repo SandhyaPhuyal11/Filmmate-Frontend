@@ -11,6 +11,9 @@ const Watchlist = () => {
     const [watchlist, setWatchlist] = useState([]);
     const [loading, setLoading] = useState(true);
 
+    const [isModalOpen, setIsModalOpen] = useState(false);
+    const [movieToDelete, setMovieToDelete] = useState(null);
+
     useEffect(() => {
         if (!authLoading && !user) {
             navigate('/login');
@@ -36,7 +39,7 @@ const Watchlist = () => {
         return (
             <div style={{ padding: '2rem' }}>
                 <h1 style={{ marginBottom: '2rem' }}>My Watchlist</h1>
-                <div style={{ display: 'flex', flexWrap: 'wrap', gap: '2rem' }}>
+                <div className="watchlist-grid">
                     {[...Array(6)].map((_, i) => (
                         <SkeletonCard key={i} />
                     ))}
@@ -45,13 +48,24 @@ const Watchlist = () => {
         );
     }
 
-    const handleRemove = async (e, movieTitle) => {
-        e.stopPropagation(); // Prevent card click navigation
-        if (!window.confirm(`Remove "${movieTitle}" from watchlist?`)) return;
+    const openConfirmModal = (e, movieTitle) => {
+        e.stopPropagation();
+        setMovieToDelete(movieTitle);
+        setIsModalOpen(true);
+    };
+
+    const closeConfirmModal = () => {
+        setIsModalOpen(false);
+        setMovieToDelete(null);
+    };
+
+    const handleConfirmRemove = async () => {
+        if (!movieToDelete) return;
 
         try {
-            await api.post('/api/remove_watchlist', { movie: movieTitle });
-            setWatchlist(prev => prev.filter(m => m.title !== movieTitle));
+            await api.post('/api/remove_watchlist', { movie: movieToDelete });
+            setWatchlist(prev => prev.filter(m => m.title !== movieToDelete));
+            closeConfirmModal();
         } catch (error) {
             console.error("Error removing from watchlist", error);
         }
@@ -60,7 +74,7 @@ const Watchlist = () => {
     return (
         <div style={{ padding: '2rem' }}>
             <h1 style={{ marginBottom: '2rem' }}>My Watchlist</h1>
-            <div style={{ display: 'flex', flexWrap: 'wrap', gap: '2rem' }}>
+            <div className="watchlist-grid">
                 {watchlist.length > 0 ? (
                     watchlist.map((movie, index) => (
                         <div key={index} style={{ position: 'relative' }}>
@@ -69,7 +83,7 @@ const Watchlist = () => {
                                 posterPath={movie.poster_path}
                             />
                             <button
-                                onClick={(e) => handleRemove(e, movie.title)}
+                                onClick={(e) => openConfirmModal(e, movie.title)}
                                 style={{
                                     position: 'absolute',
                                     top: '10px',
@@ -97,6 +111,33 @@ const Watchlist = () => {
                     <p>Your watchlist is empty.</p>
                 )}
             </div>
+
+            {/* Premium Removal Modal */}
+            {isModalOpen && (
+                <div className="modal-overlay" onClick={closeConfirmModal}>
+                    <div className="modal-content" onClick={(e) => e.stopPropagation()}>
+                        <h2 className="modal-title">Remove from Watchlist?</h2>
+                        <p className="modal-message">
+                            Are you sure you want to remove <strong>{movieToDelete}</strong>? <br/>
+                            You can always add it back later.
+                        </p>
+                        <div className="modal-actions">
+                            <button 
+                                className="btn-modal-cancel" 
+                                onClick={closeConfirmModal}
+                            >
+                                Cancel
+                            </button>
+                            <button 
+                                className="btn-modal-confirm" 
+                                onClick={handleConfirmRemove}
+                            >
+                                Remove
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            )}
         </div>
     );
 };

@@ -6,14 +6,46 @@ const AuthContext = createContext(null);
 export const AuthProvider = ({ children }) => {
     // Initialize user from localStorage if available
     const [user, setUser] = useState(() => {
-        const storedUser = localStorage.getItem('user');
-        return storedUser ? JSON.parse(storedUser) : null;
+        try {
+            const storedUser = localStorage.getItem('user');
+            return storedUser ? JSON.parse(storedUser) : null;
+        } catch (error) {
+            console.error('Failed to parse user from localStorage', error);
+            localStorage.removeItem('user');
+            return null;
+        }
     });
     const [loading, setLoading] = useState(false); // No need to be loading if we read sync from localStorage
 
-    // Optional: We could still verify the session with the backend here in useEffect
+    // Automatically verify and refresh the session from the backend on mount
     useEffect(() => {
-        // Future enhancement: Verify cookie session with /api/me
+        const verifySession = async () => {
+            if (!user) return; // Only if we HAVE a local user but need to refresh it
+            setLoading(true);
+            try {
+                const response = await api.get('/api/me');
+                if (response.data.success && response.data.user) {
+                    // Update local state with latest data from server
+                    setUser(response.data.user);
+                    localStorage.setItem('user', JSON.stringify(response.data.user));
+                } else {
+                    // Session might have expired on server
+                    setUser(null);
+                    localStorage.removeItem('user');
+                }
+            } catch (err) {
+                console.error("Session verification failed", err);
+                // If it's a 401, we should definitely clear the local user
+                if (err.response?.status === 401) {
+                    setUser(null);
+                    localStorage.removeItem('user');
+                }
+            } finally {
+                setLoading(false);
+            }
+        };
+
+        verifySession();
     }, []);
 
     const login = async (email, password) => {
@@ -51,8 +83,17 @@ export const AuthProvider = ({ children }) => {
         }
     };
 
+    const updateUser = (updates) => {
+        setUser(prev => {
+            if (!prev) return null;
+            const updated = { ...prev, ...updates };
+            localStorage.setItem('user', JSON.stringify(updated));
+            return updated;
+        });
+    };
+
     return (
-        <AuthContext.Provider value={{ user, login, register, logout, loading }}>
+        <AuthContext.Provider value={{ user, login, register, logout, loading, updateUser }}>
             {children}
         </AuthContext.Provider>
     );

@@ -1,11 +1,22 @@
-import React from 'react';
+import api from '../services/api';
 import { useNavigate } from 'react-router-dom';
 
 const MovieCard = ({ title, posterPath, onClick, disableLink }) => {
     const navigate = useNavigate();
 
-    const handleClick = () => {
+    const handleClick = async () => {
         if (disableLink) return;
+        
+        // Track the view interaction
+        try {
+            api.post('/api/movies/track_interaction', { 
+                movie_title: title, 
+                type: 'view' 
+            });
+        } catch (err) {
+            console.error("View tracking failed", err);
+        }
+
         if (onClick) {
             onClick();
         } else {

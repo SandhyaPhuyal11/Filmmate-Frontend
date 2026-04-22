@@ -1,7 +1,15 @@
 import axios from 'axios';
 
+const getBaseURL = () => {
+    const envUrl = import.meta.env.VITE_API_URL;
+    if (import.meta.env.DEV) {
+        return '';
+    }
+    return envUrl || '';
+};
+
 const api = axios.create({
-    baseURL: import.meta.env.VITE_API_URL || '', // Use env var for prod, let Vite proxy handle it locally
+    baseURL: getBaseURL(),
     withCredentials: true, // Important for session-based auth
     headers: {
         'Content-Type': 'application/json',
@@ -14,11 +22,21 @@ const api = axios.create({
 api.interceptors.response.use(
     (response) => response,
     (error) => {
+        const status = error.response?.status;
+        const responseData = error.response?.data;
+
+        if (!error.response) {
+            return Promise.reject(
+                new Error('Cannot reach the backend. Start the Flask server and make sure the backend database is available.'),
+            );
+        }
+
         const backendMessage =
-            error.response?.data?.message ||
-            error.response?.data?.error ||
+            (typeof responseData === 'object' && (responseData?.message || responseData?.error)) ||
+            (typeof responseData === 'string' && !responseData.trim().startsWith('<') ? responseData : '') ||
             error.message ||
             'Something went wrong. Please try again.';
+
         return Promise.reject(new Error(backendMessage));
     }
 );
